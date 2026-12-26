@@ -17,9 +17,10 @@ riftcode-app    -> Native iced 0.14 GUI (deep plum-obsidian dark & light themes)
 ## Memory & CPU Strategy for 4 GB Laptops
 
 - **No Chromium / Electron / WebView**: single native binary linked statically with bundled SQLite and pure-Rust `rustls` TLS.
-- **Zero-idle animation loop**: `iced::time::every(16ms)` is only subscribed while `UiMotion` has an active width/opacity transition or an agent turn is streaming. When idle, CPU usage drops to 0%.
+- **Zero-idle animation loop**: `iced::time::every(16ms)` is only subscribed while `UiMotion` has an active width/opacity transition or an agent turn is streaming. When idle, CPU usage drops to `0.00%`.
+- **Low-RAM SQLite tuning**: `PRAGMA cache_size = -512;` (512 KiB cap) and `PRAGMA mmap_size = 0;` keep database memory minimal on 4 GB laptops.
 - **Software-first rendering with optional GPU**: `tiny-skia` avoids spawning a separate heavy GPU process on low-RAM machines and VMs; power users can opt into WebGPU/Vulkan/Metal/DX12 with `--features gpu`.
-- **Release optimization**: `opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`, `panic = "abort"`.
+- **Release optimization**: `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `strip = "symbols"`, `panic = "abort"`.
 
 ## Security & Approval Model
 

@@ -12,18 +12,32 @@ pub fn is_git_repo(dir: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Return current branch name (or short HEAD hash when detached).
+/// Return current branch name (including unborn branches), or short HEAD hash when detached.
 pub fn current_branch(dir: &Path) -> Option<String> {
     let out = Command::new("git")
         .arg("-C")
         .arg(dir)
         .args(["rev-parse", "--abbrev-ref", "HEAD"])
         .output()
+        .ok();
+    if let Some(o) = out
+        && o.status.success()
+    {
+        let name = String::from_utf8_lossy(&o.stdout).trim().to_string();
+        if !name.is_empty() {
+            return Some(name);
+        }
+    }
+    let sym = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["symbolic-ref", "--short", "HEAD"])
+        .output()
         .ok()?;
-    if !out.status.success() {
+    if !sym.status.success() {
         return None;
     }
-    let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let name = String::from_utf8_lossy(&sym.stdout).trim().to_string();
     if name.is_empty() { None } else { Some(name) }
 }
 

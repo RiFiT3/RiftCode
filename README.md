@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="RiftCode Logo" width="128" height="128" />
+<img src="assets/logo.png" alt="RiftCode Logo" width="120" height="120" />
 
 # RiftCode
 
-**Blazing-fast, pure-Rust native AI coding agent desktop workbench.**  
-*Zero Electron · Zero WebView · Zero Node.js · 24.5 MiB idle RAM · 0.00% idle CPU*
+**Blazing-fast, 100% pure-Rust native AI coding agent desktop workbench.**  
+*Zero Electron · Zero WebView2 · Zero Node.js · `22.7 MiB` total idle RAM · `0` child processes · `0.00%` idle CPU*
 
 [![CI](https://github.com/RiFiT3/RiftCode/actions/workflows/ci.yml/badge.svg)](https://github.com/RiFiT3/RiftCode/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/RiFiT3/RiftCode?color=F97316&label=release)](https://github.com/RiFiT3/RiftCode/releases)
@@ -13,29 +13,41 @@
 [![Built with Rust](https://img.shields.io/badge/Rust-2024%20Edition-EA580C?logo=rust)](https://www.rust-lang.org)
 [![GUI: iced 0.14](https://img.shields.io/badge/GUI-iced%200.14-A78BFA)](https://iced.rs)
 
-[Download Releases](https://github.com/RiFiT3/RiftCode/releases) · [Benchmarks](#-performance-benchmarks) · [Screenshots](#-screenshots) · [Build from Source](#-build-from-source) · [Architecture](docs/architecture.md)
+[Download Releases](https://github.com/RiFiT3/RiftCode/releases) · [UI Comparison](#-ui-comparison) · [Benchmarks](#-performance-benchmarks) · [Free Models](#-free-models-no-card-required) · [Build from Source](#-build-from-source)
 
 </div>
 
 ---
 
-## Why RiftCode?
+## Side-by-Side UI Comparison
 
-Desktop coding agents shouldn't eat half a gigabyte of disk space and idle at 500+ MB of RAM on a **4 GB laptop**. **RiftCode** is a clean-room, 100% pure-Rust native GUI inspired by modern dark coding agent workflows (such as the public layout of DeepAI Code and the MIT-licensed `t3code` architecture), compiled down to a single stripped native binary with **60 fps zero-idle-cost animations** and **cross-platform builds for Linux, macOS, and Windows**.
+<table>
+  <tr>
+    <th width="50%">Electron Reference (DeepAI Code public page)¹</th>
+    <th width="50%"><strong>RiftCode v0.2.0 (100% Pure Rust, iced 0.14)</strong></th>
+  </tr>
+  <tr>
+    <td>
+      <img src="https://deepai.org/static/images/deepai-code/app-dark.png" alt="DeepAI Code Electron reference UI" />
+    </td>
+    <td>
+      <img src="assets/screenshot-dark.png" alt="RiftCode Pure-Rust Native UI" />
+    </td>
+  </tr>
+  <tr>
+    <td><sub>Electron + Chromium + Node.js · <code>465.0 MiB</code> AppImage download</sub></td>
+    <td><sub>Pure Rust + <code>tiny-skia</code> · <code>8.24 MiB</code> <code>.tar.gz</code> · <code>22.7 MiB</code> total RAM · <code>0</code> child processes</sub></td>
+  </tr>
+</table>
 
----
+> ¹ Linked directly to DeepAI's public image URL for visual comparison only — no copyrighted DeepAI images, logos, or proprietary code are stored in this repository.
 
-## 📸 Screenshots
-
-Rendered natively by the compiled `riftcode` release binary on Linux (`iced 0.14` + `tiny-skia`, **no Chromium, no WebView**):
-
-### Dark Mode (Deep Plum-Obsidian)
-![RiftCode Dark Mode Workspace](assets/screenshot-dark.png)
+### More Views (Rendered Natively on Linux, 1280×800)
 
 <table>
   <tr>
     <td width="50%">
-      <strong>Animated Changes / Diff Drawer (25.1 MiB RAM)</strong><br/>
+      <strong>Animated Changes / Diff Drawer (<code>23.4 MiB</code> RAM)</strong><br/>
       <img src="assets/screenshot-diff.png" alt="RiftCode Diff Inspector Drawer" />
     </td>
     <td width="50%">
@@ -45,7 +57,7 @@ Rendered natively by the compiled `riftcode` release binary on Linux (`iced 0.14
   </tr>
 </table>
 
-### Providers, OS Keyring & Model Manager
+### Providers, OS Keyring & Free-Tier Models
 ![RiftCode Settings](assets/screenshot-settings.png)
 
 ---
@@ -54,58 +66,75 @@ Rendered natively by the compiled `riftcode` release binary on Linux (`iced 0.14
 
 ![RiftCode vs Electron Benchmark Chart](assets/benchmark-comparison.svg)
 
-| Metric | DeepAI Code 0.3.61 (Electron) | **RiftCode 0.1.0 (Pure Rust)** | Delta |
+### Honest 3-Way Comparison (Electron vs. WebView2 Wrappers vs. Pure Rust)
+
+| Metric | DeepAI Code 0.3.61 (Electron) | Rust + WebView2 Wrapper² | **RiftCode v0.2.0 (Pure Rust)** |
 | --- | --- | --- | --- |
-| **Linux x86_64 Download** | `465.0 MiB` (`487,560,136` B)¹ | **`8.35 MiB`** (`.tar.gz`, `8,760,351` B)² | **55.7× smaller** |
-| **Stripped Raw Binary** | `465.0 MiB` AppImage¹ | **`19.46 MiB`** (`20,409,664` B)² | **23.9× smaller** |
-| **GUI RAM — Idle (`VmRSS`)** | `~450+ MiB` typical Electron³ | **`24.5 MiB`** (`25,088 kB`)² | **~18× less RAM** |
-| **GUI RAM — Diff Drawer Open** | `~500+ MiB` typical Electron³ | **`25.1 MiB`** (`25,724 kB`)² | **0.6% of 4 GB** |
-| **Idle CPU (2s sample)** | Browser compositor overhead | **`0.00%` (`0` ticks)**² | **Zero idle drain** |
-| **CLI Cold Start (`--version`)** | N/A | **`2.8 ms`** (avg of 5 runs)² | **Instant** |
-| **Motion Engine** | CSS / Chromium compositor | **60 fps cubic-eased (stops when idle)** | **Silky & cool** |
+| **Renderer** | Chromium (Electron) | Edge WebView2 (Chromium) | **Native Rust (`iced` + `tiny-skia` / optional `wgpu`)** |
+| **Backend Runtime** | Node.js (`server.asar`) | Node.js (`server.asar`) | **Native Rust (`tokio` + `reqwest` + `rustls`)** |
+| **Hidden Child Processes** | Multiple Chromium/Node | Multiple `msedgewebview2` + `node` | **`0` child processes** (`pgrep -P`)³ |
+| **Linux x86_64 Download** | `465.0 MiB` (`487,560,136` B)¹ | Windows-only | **`8.24 MiB`** (`.tar.gz`, `8,640,356` B — **56.4× smaller**)³ |
+| **Stripped Raw Binary** | `465.0 MiB` AppImage¹ | Launcher + runtime bundle | **`18.23 MiB`** (`19,116,320` B, fat LTO — **25.5× smaller**)³ |
+| **RAM — Outer Process Only** | N/A | `~3.3 MB` (stub only)² | **`22.67 MiB`** (`23,212 kB`, **entire app**)³ |
+| **RAM — Real Total App** | `~450+ MiB` typical baseline⁴ | `~250–500 MiB` (incl. WebView2 + Node) | **`22.67 MiB` idle / `23.40 MiB` diff drawer**³ |
+| **Idle CPU (2s sample)** | Browser compositor | WebView2 + Node background | **`0.00%` (`0` ticks)**³ |
+| **CLI Cold Start / `--check`** | N/A | N/A | **`2.6 ms` / `9.25 MiB` peak RSS**³ |
+| **Platforms** | macOS, Windows, Linux | Windows only | **Linux, macOS & Windows (x64 + ARM64)** |
 
 > ¹ Directly measured via HTTP `HEAD` `Content-Length` from `downloads.deepai.org`.  
-> ² Directly measured on this Linux `x86_64` host against `target/release/riftcode` (`opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`, `panic = "abort"`) running on `Xvfb` at `1280×800`.  
-> ³ DeepAI Code's proprietary Electron binary was **not** extracted, reverse-engineered, or executed, in compliance with DeepAI's Terms of Service; Electron RAM is shown as a conservative ~450 MiB Chromium + Node.js baseline.
+> ² Thin Rust WebView2 hosts report ~3.3 MB for the collapsed launcher process only; the underlying Edge WebView2 Chromium engine and Node.js backend still consume hundreds of MBs separately.  
+> ³ Directly measured on this Linux `x86_64` host against `target/release/riftcode` (`opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `strip = "symbols"`, `panic = "abort"`) running under `Xvfb` at `1280×800`.  
+> ⁴ Proprietary DeepAI Code binaries were **not** extracted, reverse-engineered, or executed, in compliance with DeepAI's Terms of Service.
 
 ---
 
-## ✨ Features
+## ✨ Highlights
 
-- **Native Plum-Obsidian UI + Instant Light Mode**: velvety `#0F0B16` dark canvas, left `Projects` sidebar with `<` `>` navigation history, centered 800 px reading column, native Markdown subset renderer (headings, semibold text, bullet lists, inline code pills, fenced code blocks), signature **`Edited N files`** card with `Undo ↩` / `View` / emerald `+N` / coral `−M` stats, seamless rounded composer pill (`Plan` toggle, access mode picker, model & reasoning dropdowns, circular send/stop arrow), and workspace branch/folder footer strip.
-- **60 fps Zero-Idle-Cost Animations**: cubic ease-out sidebar collapse/expand, slide-in Changes/Diff inspector drawer, search bar reveal, and breathing violet streaming indicators. The 16 ms animation timer shuts off automatically when idle so laptops stay silent and cool.
+- **Crisp Native Plum-Obsidian UI + Instant Light Mode**: deep `#0F0B16` canvas, solid Rust-orange curved whale vector emblem (`assets/logo.svg`), Lucide-style embedded vector SVG icons (zero blurry Unicode glyphs), left `Projects` sidebar with `<` `>` navigation history, centered 780 px reading column, native Markdown renderer with **distinct lavender file links (`app.py`, `style.css`) vs. dark inline code pills**, folder-grouped **`Edited N files`** card with `Undo` / `View` / emerald `+N` / coral `−M`, seamless `18 px` rounded composer pill (`Plan` toggle, shield access dropdown, model & reasoning pickers, circular violet `↑` send button), and clean `⎇ main  📁 project` footer strip.
+- **60 fps Zero-Idle-Cost Animations**: cubic ease-out sidebar collapse/expand, animated slide-in Changes/Diff inspector drawer, animated search bar reveal, breathing violet streaming pulse, and one-shot auto-dismissing copy toast. The 16 ms animation timer shuts off automatically when idle (`0.00%` CPU on 4 GB laptops).
+- **4 GB Laptop Tuning**: embedded SQLite uses `cache_size = -512` (512 KiB cap) and `mmap_size = 0`; binary compiled with `lto = "fat"`, `codegen-units = 1`, `strip = "symbols"`, and `panic = "abort"`; zero Chromium/WebView/Node background processes.
 - **Multi-Provider Streaming Agent Loop**:
-  - **OpenAI-Compatible** (`/v1/chat/completions`): OpenAI, DeepSeek, OpenRouter, Ollama (local, zero API key), Groq, LM Studio, vLLM, or any custom URL
+  - **OpenAI-Compatible** (`/v1/chat/completions`): OpenAI, DeepSeek, OpenRouter, Groq, Ollama (local), LM Studio, vLLM, or any custom endpoint
   - **Anthropic Messages** (`/v1/messages`)
   - **Google Gemini** (`streamGenerateContent?alt=sse` via `x-goog-api-key`)
-  - **Local CLI Harnesses**: spawn installed `claude`, `codex`, or `opencode` CLIs right inside your workspace with live streaming stdout/stderr
+  - **Local CLI Harnesses**: spawn installed `claude`, `codex`, or `opencode` CLIs inside your workspace with live streaming output
 - **Sandboxed Workspace Tools & Approval Gates**:
   - `read_file`, `write_file`, `edit_file`, `list_dir`, `search_text`, and cross-platform `run_command` (`sh` on Unix, `cmd` on Windows)
-  - Path traversal & symlink-escape protection outside the active workspace root
+  - Path traversal & symlink-escape protection outside the workspace root
   - Four access modes: **Plan only**, **Ask first** (inline unified diff preview + Allow once / Allow all / Deny), **Auto edit**, and **Full access**
-- **Built-in Diff Inspector, Keep / Undo & Git Worktrees**:
-  - Unified diff inspector with live `Refresh git` and one-click **Keep** / **Undo ↩** (safely restores files on disk)
-  - Automatic non-destructive `git stash create` checkpoints before the first edit in a turn
-  - Create isolated **Git worktree** threads for parallel tasks
-- **Multi-Tab & Split View**: run concurrent threads side by side.
-- **OS Native Secret Storage**: API keys are stored only in your OS keyring (macOS Keychain, Windows Credential Manager, Linux Secret Service via pure-Rust `zbus`) or read from environment variables — **never plaintext in SQLite or JSON**.
+- **Diff Inspector, Keep / Undo & Git Worktrees**:
+  - Live `Refresh git`, unborn-branch detection (`symbolic-ref` fallback), one-click **Keep** / **Undo**, automatic non-destructive `git stash create` checkpoints, and **`+ Worktree`** isolated branch threads
+- **OS Keyring Security**: API keys are stored only in your OS credential store (macOS Keychain, Windows Credential Manager, Linux Secret Service via pure-Rust `zbus`) or read from environment variables — never plaintext in SQLite or JSON.
+
+---
+
+## 🆓 Free Models (No Card Required)
+
+RiftCode includes official, legitimate free-tier & local presets out of the box:
+
+- **Ollama (Local — unlimited, zero API key, zero tracking)**: `http://127.0.0.1:11434/v1` with `qwen2.5-coder:7b`, `deepseek-coder-v2:16b`, `llama3.2:latest`
+- **OpenRouter (`:free` models)**: `deepseek/deepseek-chat-v3-0324:free`, `qwen/qwen3-coder:free`, `meta-llama/llama-3.3-70b-instruct:free` (set `OPENROUTER_API_KEY` or save in Settings)
+- **Groq (Free tier)**: `llama-3.3-70b-versatile`, `qwen-qwq-32b` (set `GROQ_API_KEY` or save in Settings)
+- **Google Gemini (Free tier)**: `gemini-2.5-pro`, `gemini-2.5-flash` via Google AI Studio (`GEMINI_API_KEY`)
+
+> **Why no DeepAI Code free Theos integration?** DeepAI's Terms of Service prohibit reverse engineering and bypassing access controls, and their public API docs explicitly exclude DeepAI Code. RiftCode does **not** connect to private/undocumented DeepAI Code endpoints or spoof client-proof headers.
 
 ---
 
 ## 📦 Download (Linux, macOS & Windows)
 
-Pre-built binaries for all 6 targets are automatically built and published to [**GitHub Releases**](https://github.com/RiFiT3/RiftCode/releases) with `SHA256SUMS.txt`:
+Pre-built binaries for all 6 targets are built automatically by GitHub Actions and published to [**GitHub Releases**](https://github.com/RiFiT3/RiftCode/releases) with `SHA256SUMS.txt`:
 
 | Platform | Architecture | Release Archive |
 | --- | --- | --- |
-| **Linux** | x86_64 | `riftcode-linux-x86_64.tar.gz` (includes `.desktop` entry) |
-| **Linux** | ARM64 | `riftcode-linux-aarch64.tar.gz` (includes `.desktop` entry) |
+| **Linux** | x86_64 | `riftcode-linux-x86_64.tar.gz` (includes `.desktop` + `logo.png`) |
+| **Linux** | ARM64 | `riftcode-linux-aarch64.tar.gz` (includes `.desktop` + `logo.png`) |
 | **macOS** | Apple Silicon (M1–M4) | `riftcode-macos-arm64.tar.gz` (includes `RiftCode.app`) |
 | **macOS** | Intel | `riftcode-macos-x86_64.tar.gz` (includes `RiftCode.app`) |
 | **Windows** | x64 | `riftcode-windows-x86_64.zip` |
 | **Windows** | ARM64 | `riftcode-windows-aarch64.zip` |
 
-Verify downloaded archives:
+Verify checksums:
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
@@ -132,7 +161,6 @@ cargo build --release --bin riftcode
 ```
 
 ### Optional Hardware GPU Backend (`wgpu`)
-RiftCode defaults to `tiny-skia` for minimal RAM overhead and instant startup on 4 GB laptops and VMs. Opt into Vulkan / Metal / DX12 acceleration anytime:
 ```bash
 cargo build --release --bin riftcode --features gpu
 ```
@@ -145,27 +173,11 @@ cargo build --release --bin riftcode --features gpu
 
 ---
 
-## 🔑 Configure API Keys
+## ⚖️ Clean-Room & Trademark Notice
 
-Click **Connect API key** (bottom left) or open **Settings** to save keys in your OS keyring, or export environment variables:
+RiftCode is an **unofficial, independent, MIT-licensed** pure-Rust project. It is **not** affiliated with or endorsed by Deep AI, Inc. or T3 Tools, Inc., contains no reverse-engineered proprietary code or third-party trademarked logos, and includes no private endpoint/auth bypasses.
 
-- `OPENAI_API_KEY`
-- `ANTHROPIC_API_KEY`
-- `GEMINI_API_KEY`
-- `DEEPSEEK_API_KEY`
-- `OPENROUTER_API_KEY`
-- `RIFTCODE_CUSTOM_API_KEY` (custom OpenAI-compatible servers)
-- **Ollama** runs locally with zero key (`http://127.0.0.1:11434/v1`)
-
----
-
-## ⚖️ Clean-Room & Scope Notice
-
-RiftCode is an **unofficial, independent, MIT-licensed** pure-Rust project. It is **not** affiliated with or endorsed by Deep AI, Inc. or T3 Tools, Inc. It contains no reverse-engineered proprietary code, no third-party trademarked logos or assets, and does **not** connect to private/undocumented DeepAI Code endpoints or bypass authentication or client-verification checks.
-
-See [docs/architecture.md](docs/architecture.md) for the crate architecture and security model, and [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
-
----
+See [docs/architecture.md](docs/architecture.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

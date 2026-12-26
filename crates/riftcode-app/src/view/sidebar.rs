@@ -1,8 +1,12 @@
 use iced::widget::{Space, button, column, container, row, scrollable, text, text_input};
 use iced::{Alignment, Element, Length};
 
+use crate::icons;
 use crate::state::{AppState, MainScreen, Message};
-use crate::theme::{Palette, accent_pill_style, flat_bg, ghost_btn_style, lerp_color, panel_style};
+use crate::theme::{
+    Palette, accent_pill_style, bold_font, flat_bg, ghost_btn_style, lerp_color, panel_style,
+    search_input_style,
+};
 
 pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
     let w = state.motion.sidebar_width();
@@ -10,28 +14,34 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
         return Space::new().width(0).height(Length::Fill).into();
     }
 
-    // Minimal top bar matching the reference: collapse sidebar + history back/forward
+    // Ultra-clean top bar: collapse sidebar + history back/forward vector icons
     let can_back = state.nav_cursor > 0;
     let can_fwd = state.nav_cursor + 1 < state.nav_history.len();
     let top_controls = row![
-        button(text("◧").size(13).color(p.text_secondary))
-            .padding([4, 6])
+        button(icons::sidebar(15.0, p.text_secondary))
+            .padding([5, 6])
             .style(ghost_btn_style(p, false))
             .on_press(Message::ToggleSidebar),
-        button(text("‹").size(16).color(if can_back {
-            p.text_secondary
-        } else {
-            p.text_muted
-        }),)
-        .padding([2, 6])
+        button(icons::chev_left(
+            15.0,
+            if can_back {
+                p.text_secondary
+            } else {
+                p.text_muted
+            },
+        ))
+        .padding([5, 5])
         .style(ghost_btn_style(p, false))
         .on_press_maybe(can_back.then_some(Message::NavBack)),
-        button(text("›").size(16).color(if can_fwd {
-            p.text_secondary
-        } else {
-            p.text_muted
-        }),)
-        .padding([2, 6])
+        button(icons::chev_right(
+            15.0,
+            if can_fwd {
+                p.text_secondary
+            } else {
+                p.text_muted
+            },
+        ))
+        .padding([5, 5])
         .style(ghost_btn_style(p, false))
         .on_press_maybe(can_fwd.then_some(Message::NavForward)),
         Space::new().width(Length::Fill),
@@ -39,9 +49,9 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
     .spacing(2)
     .align_y(Alignment::Center);
 
-    // Brand row: embedded orange Rust-gear whale SVG logo + crisp RiftCode wordmark + search magnifier
+    // Brand row: crisp transparent flat orange curved whale mark + RiftCode + search vector icon
     let pulse = state.motion.pulse();
-    let logo_svg = iced::widget::svg(iced::widget::svg::Handle::from_memory(
+    let whale_mark = iced::widget::svg(iced::widget::svg::Handle::from_memory(
         include_bytes!("../../../../assets/logo.svg").as_slice(),
     ))
     .width(24)
@@ -52,13 +62,13 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
         iced::Color::TRANSPARENT
     };
     let brand_row = row![
-        logo_svg,
+        whale_mark,
         row![
             text("Rift")
-                .size(16)
-                .font(crate::theme::bold_font())
+                .size(16.5)
+                .font(bold_font())
                 .color(p.text_primary),
-            text("Code").size(16).color(p.text_secondary),
+            text("Code").size(16.5).color(p.text_secondary),
         ]
         .spacing(0),
         if !state.live_turns.is_empty() {
@@ -67,22 +77,25 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
             Element::from(Space::new().width(0))
         },
         Space::new().width(Length::Fill),
-        button(text("⌕").size(16).color(if state.search_open {
-            p.link_lavender
-        } else {
-            p.text_muted
-        }))
-        .padding([3, 7])
+        button(icons::search(
+            15.5,
+            if state.search_open {
+                p.link_lavender
+            } else {
+                p.text_muted
+            },
+        ))
+        .padding([4, 6])
         .style(ghost_btn_style(p, state.search_open))
         .on_press(Message::ToggleSearch),
     ]
-    .spacing(7)
+    .spacing(8)
     .align_y(Alignment::Center);
 
-    // Clean "New chat" action row (matches exact spacing/simplicity of reference)
+    // Clean "New chat" action row with crisp vector compose icon
     let new_chat = button(
         row![
-            text("✎").size(13).color(p.text_secondary),
+            icons::compose(14.0, p.text_secondary),
             text("New chat").size(13).color(p.text_primary),
         ]
         .spacing(9)
@@ -99,7 +112,7 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
             text_input("Search chats…", &state.search_query)
                 .size(12)
                 .padding([6, 9])
-                .style(crate::theme::search_input_style(p))
+                .style(search_input_style(p))
                 .on_input(Message::SearchChanged),
         )
         .padding([2, 2])
@@ -108,7 +121,7 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
         Space::new().height(0).into()
     };
 
-    // Grouped "Projects" tree: folder row -> indented thread pills
+    // Grouped "Projects" tree: clean folder vector icon -> indented rounded active thread pill
     let query = state.search_query.trim().to_lowercase();
     let mut tree = column![].spacing(3).width(Length::Fill);
 
@@ -120,14 +133,14 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
         tree = tree.push(
             button(
                 row![
-                    text("▢").size(12).color(p.text_muted),
-                    text(cwd_name).size(12).color(p.text_secondary),
+                    icons::folder(14.0, p.text_muted),
+                    text(cwd_name).size(12.5).color(p.text_secondary),
                 ]
-                .spacing(8)
+                .spacing(9)
                 .align_y(Alignment::Center),
             )
             .width(Length::Fill)
-            .padding([5, 6])
+            .padding([6, 8])
             .style(ghost_btn_style(p, false))
             .on_press(Message::OpenFolderDialog),
         );
@@ -135,46 +148,38 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
     } else {
         for proj in &state.projects {
             tree = tree.push(
-                row![
-                    button(
-                        row![
-                            text("▢").size(12).color(p.text_muted),
-                            text(&proj.name).size(12).color(p.text_secondary),
-                        ]
-                        .spacing(8)
-                        .align_y(Alignment::Center),
-                    )
-                    .width(Length::Fill)
-                    .padding([5, 6])
-                    .style(ghost_btn_style(p, false))
-                    .on_press(Message::OpenFolderDialog),
-                    button(text("⎇").size(11).color(p.text_muted))
-                        .padding([4, 6])
-                        .style(ghost_btn_style(p, false))
-                        .on_press(Message::NewWorktreeThread),
-                ]
-                .align_y(Alignment::Center),
+                button(
+                    row![
+                        icons::folder(14.0, p.text_muted),
+                        text(&proj.name).size(12.5).color(p.text_secondary),
+                    ]
+                    .spacing(9)
+                    .align_y(Alignment::Center),
+                )
+                .width(Length::Fill)
+                .padding([6, 8])
+                .style(ghost_btn_style(p, false))
+                .on_press(Message::OpenFolderDialog),
             );
             push_threads(&mut tree, state, p, Some(proj.id.as_str()), &query);
         }
-        // Any threads without a project id
         push_threads(&mut tree, state, p, Some("__unassigned__"), &query);
     }
 
-    // Bottom pinned footer: Settings + theme toggle + electric-violet pill CTA
+    // Bottom pinned footer: Settings gear + theme/help icon + electric-violet pill CTA
     let settings_row = row![
         button(
             row![
-                text("⚙").size(13).color(p.text_muted),
+                icons::settings(14.5, p.text_muted),
                 text(if state.screen == MainScreen::Settings {
                     "Back to chat"
                 } else {
                     "Settings"
                 })
-                .size(12)
+                .size(12.5)
                 .color(p.text_secondary),
             ]
-            .spacing(8)
+            .spacing(9)
             .align_y(Alignment::Center),
         )
         .width(Length::Fill)
@@ -185,19 +190,19 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
         } else {
             Message::OpenSettings
         }),
-        button(
-            text(match state.config.theme {
-                riftcode_core::ThemeMode::Dark => "☀",
-                riftcode_core::ThemeMode::Light => "☾",
-            })
-            .size(13)
-            .color(p.text_muted),
-        )
-        .padding([5, 8])
+        button(match state.config.theme {
+            riftcode_core::ThemeMode::Dark => icons::sun(14.0, p.text_muted),
+            riftcode_core::ThemeMode::Light => icons::moon(14.0, p.text_muted),
+        })
+        .padding([5, 6])
         .style(ghost_btn_style(p, false))
         .on_press(Message::ToggleTheme),
+        button(icons::help(14.5, p.text_muted))
+            .padding([5, 6])
+            .style(ghost_btn_style(p, false))
+            .on_press(Message::OpenSettings),
     ]
-    .spacing(4)
+    .spacing(2)
     .align_y(Alignment::Center);
 
     let has_any_key = state.config.providers.iter().any(|pr| {
@@ -213,8 +218,8 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
     let cta_btn = button(
         container(
             text(cta_label)
-                .size(13)
-                .font(crate::theme::bold_font())
+                .size(13.5)
+                .font(bold_font())
                 .color(p.accent_text),
         )
         .width(Length::Fill)
@@ -228,11 +233,13 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
     container(
         column![
             top_controls,
+            Space::new().height(4),
             brand_row,
+            Space::new().height(2),
             new_chat,
             search_widget,
-            Space::new().height(4),
-            text("Projects").size(11).color(p.text_muted),
+            Space::new().height(6),
+            container(text("Projects").size(11.5).color(p.text_muted)).padding([0, 6]),
             scrollable(tree).height(Length::Fill),
             container(Space::new().height(1))
                 .width(Length::Fill)
@@ -241,7 +248,7 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
             settings_row,
             cta_btn,
         ]
-        .spacing(8)
+        .spacing(7)
         .padding([10, 12])
         .height(Length::Fill),
     )
@@ -275,31 +282,36 @@ fn push_threads<'a>(
             && state.active_thread_id.as_deref() == Some(t.id.as_str());
         let running = state.live_turns.contains_key(&t.id);
         let prefix = if running { "● " } else { "" };
-        let truncated = if t.title.chars().count() > 20 {
-            let s: String = t.title.chars().take(19).collect();
+        let truncated = if t.title.chars().count() > 26 {
+            let s: String = t.title.chars().take(25).collect();
             format!("{prefix}{s}…")
         } else {
             format!("{prefix}{}", t.title)
         };
 
-        let btn = button(text(truncated).size(12.0).color(if active {
+        let btn = button(text(truncated).size(12.2).color(if active {
             p.text_primary
         } else {
             p.text_secondary
         }))
         .width(Length::Fill)
-        .padding([7, 9])
+        .padding([7, 10])
         .style(ghost_btn_style(p, active))
         .on_press(Message::SelectThread(t.id.clone()));
 
-        let del = button(text("×").size(12).color(p.text_muted))
-            .padding([4, 5])
-            .style(ghost_btn_style(p, false))
-            .on_press(Message::DeleteThread(t.id.clone()));
-
-        let indented = row![Space::new().width(10), btn, del]
-            .spacing(2)
-            .align_y(Alignment::Center);
+        let indented = if active {
+            let del = button(text("×").size(12).color(p.text_muted))
+                .padding([4, 5])
+                .style(ghost_btn_style(p, false))
+                .on_press(Message::DeleteThread(t.id.clone()));
+            row![Space::new().width(10), btn, del]
+                .spacing(1)
+                .align_y(Alignment::Center)
+        } else {
+            row![Space::new().width(10), btn]
+                .spacing(0)
+                .align_y(Alignment::Center)
+        };
 
         *col = std::mem::replace(col, column![].spacing(3)).push(indented);
     }

@@ -1,13 +1,28 @@
 use iced::widget::{Row, column, container, row, text};
 use iced::{Alignment, Element, Font, Length};
 
+use crate::icons;
 use crate::state::Message;
 use crate::theme::{Palette, bold_font, flat_bg, panel_style};
 
+/// True if an inline backtick token looks like a source file reference (e.g. `app.py`, `src/main.rs`).
+fn is_file_token(token: &str) -> bool {
+    let trimmed = token.trim();
+    if trimmed.contains(' ') || trimmed.contains('=') || trimmed.starts_with('/') {
+        return false;
+    }
+    const EXTS: &[&str] = &[
+        ".py", ".rs", ".js", ".ts", ".tsx", ".jsx", ".css", ".html", ".json", ".toml", ".yaml",
+        ".yml", ".md", ".sh", ".sql", ".go", ".c", ".h", ".cpp", ".java",
+    ];
+    EXTS.iter().any(|ext| trimmed.ends_with(ext))
+}
+
 /// Lightweight native Markdown-subset renderer for zero-WebView prose, bold text,
-/// inline code chips, fenced code blocks, headings, and bullet lists.
+/// distinct lavender file links with crisp file icons, inline code chips, fenced code blocks,
+/// headings, and bullet lists.
 pub fn render_markdown<'a>(source: &'a str, p: Palette) -> Element<'a, Message> {
-    let mut blocks = column![].spacing(9).width(Length::Fill);
+    let mut blocks = column![].spacing(7).width(Length::Fill);
     let mut in_code = false;
     let mut code_lang = String::new();
     let mut code_buf = Vec::<&'a str>::new();
@@ -42,7 +57,7 @@ pub fn render_markdown<'a>(source: &'a str, p: Palette) -> Element<'a, Message> 
         {
             blocks = blocks.push(
                 text(strip_md_markers(h))
-                    .size(15)
+                    .size(14.5)
                     .font(bold_font())
                     .color(p.text_primary),
             );
@@ -52,14 +67,14 @@ pub fn render_markdown<'a>(source: &'a str, p: Palette) -> Element<'a, Message> 
         {
             blocks = blocks.push(
                 row![
-                    text("•").size(13.5).color(p.text_secondary),
-                    render_inline_line(item, p, 13.5),
+                    text("•").size(13).color(p.text_primary),
+                    render_inline_line(item, p, 13.0),
                 ]
                 .spacing(9)
                 .align_y(Alignment::Start),
             );
         } else {
-            blocks = blocks.push(render_inline_line(line, p, 13.5));
+            blocks = blocks.push(render_inline_line(line, p, 13.0));
         }
     }
 
@@ -71,7 +86,7 @@ pub fn render_markdown<'a>(source: &'a str, p: Palette) -> Element<'a, Message> 
 }
 
 fn render_code_block<'a>(p: Palette, lang: &str, code: String) -> Element<'a, Message> {
-    let mut col = column![].spacing(6).width(Length::Fill);
+    let mut col = column![].spacing(5).width(Length::Fill);
     if !lang.is_empty() {
         col = col.push(
             text(lang.to_string())
@@ -82,12 +97,12 @@ fn render_code_block<'a>(p: Palette, lang: &str, code: String) -> Element<'a, Me
     }
     col = col.push(
         text(code)
-            .size(12)
+            .size(11.5)
             .font(Font::MONOSPACE)
             .color(p.text_primary),
     );
     container(col)
-        .padding([10, 12])
+        .padding([9, 12])
         .width(Length::Fill)
         .style(panel_style(p.bg_code, p.border, 10.0))
         .into()
@@ -112,18 +127,7 @@ fn render_inline_line<'a>(line: &'a str, p: Palette, size: f32) -> Element<'a, M
                 }
                 let after = &rest[ti + 1..];
                 if let Some(end) = after.find('`') {
-                    let code = &after[..end];
-                    spans.push(
-                        container(
-                            text(code)
-                                .size(size - 1.5)
-                                .font(Font::MONOSPACE)
-                                .color(p.link_lavender),
-                        )
-                        .padding([1, 5])
-                        .style(flat_bg(p.bg_code))
-                        .into(),
-                    );
+                    push_code_or_file(&mut spans, &after[..end], p, size);
                     rest = &after[end + 1..];
                 } else {
                     push_words(&mut spans, rest, size, Font::DEFAULT, p.text_primary);
@@ -136,18 +140,7 @@ fn render_inline_line<'a>(line: &'a str, p: Palette, size: f32) -> Element<'a, M
                 }
                 let after = &rest[ti + 1..];
                 if let Some(end) = after.find('`') {
-                    let code = &after[..end];
-                    spans.push(
-                        container(
-                            text(code)
-                                .size(size - 1.5)
-                                .font(Font::MONOSPACE)
-                                .color(p.link_lavender),
-                        )
-                        .padding([1, 5])
-                        .style(flat_bg(p.bg_code))
-                        .into(),
-                    );
+                    push_code_or_file(&mut spans, &after[..end], p, size);
                     rest = &after[end + 1..];
                 } else {
                     push_words(&mut spans, rest, size, Font::DEFAULT, p.text_primary);
@@ -174,7 +167,42 @@ fn render_inline_line<'a>(line: &'a str, p: Palette, size: f32) -> Element<'a, M
         }
     }
 
-    Row::with_children(spans).spacing(4).wrap().into()
+    Row::with_children(spans)
+        .spacing(4)
+        .align_y(Alignment::Center)
+        .wrap()
+        .into()
+}
+
+fn push_code_or_file<'a>(
+    spans: &mut Vec<Element<'a, Message>>,
+    token: &'a str,
+    p: Palette,
+    size: f32,
+) {
+    if is_file_token(token) {
+        spans.push(
+            row![
+                icons::file(11.5, p.link_lavender),
+                text(token).size(size - 0.5).color(p.link_lavender),
+            ]
+            .spacing(3)
+            .align_y(Alignment::Center)
+            .into(),
+        );
+    } else {
+        spans.push(
+            container(
+                text(token)
+                    .size(size - 1.5)
+                    .font(Font::MONOSPACE)
+                    .color(p.text_primary),
+            )
+            .padding([1, 5])
+            .style(flat_bg(p.bg_code))
+            .into(),
+        );
+    }
 }
 
 fn push_words<'a>(

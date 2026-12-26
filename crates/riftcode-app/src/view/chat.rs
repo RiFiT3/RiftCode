@@ -1,12 +1,15 @@
+use std::collections::BTreeMap;
+
 use iced::widget::{
     Space, button, column, container, pick_list, row, scrollable, text, text_input,
 };
-use iced::{Alignment, Element, Font, Length};
+use iced::{Alignment, Color, Element, Font, Length};
 use riftcode_core::{
     AccessMode, ApprovalDecision, ChangeStatus, ChatMessage, DiffLineKind, FileChange, MessageRole,
     ReasoningEffort, ToolCallRecord, ToolStatus, parse_unified_diff,
 };
 
+use crate::icons;
 use crate::markdown::render_markdown;
 use crate::state::{AppState, Message};
 use crate::theme::{
@@ -55,8 +58,8 @@ pub fn view_pane<'a>(
         .map(|v| v.as_slice())
         .unwrap_or(&[]);
 
-    // Centered crisp reading column (max_width 800, generous breathing room like reference)
-    let mut feed = column![].spacing(18).max_width(800).width(Length::Fill);
+    // Centered crisp reading column (tight balanced rhythm so full 4-file card fits cleanly!)
+    let mut feed = column![].spacing(12).max_width(780).width(Length::Fill);
 
     if msgs.is_empty() && live.is_none() {
         feed = feed.push(welcome_card(p, &ws_name));
@@ -67,11 +70,10 @@ pub fn view_pane<'a>(
             }
             feed = feed.push(render_message(state, p, msg));
         }
-        // Grouped "Edited N files" summary card matching the exact reference design!
         if !changes.is_empty() {
             feed = feed.push(render_edited_files_card(
                 p,
-                &ws_root.display().to_string(),
+                ws_root.display().to_string(),
                 changes,
             ));
         }
@@ -91,11 +93,11 @@ pub fn view_pane<'a>(
                         ]
                         .spacing(7)
                         .align_y(Alignment::Center),
-                        text(&l.reasoning).size(12.5).color(p.text_secondary),
+                        text(&l.reasoning).size(12).color(p.text_secondary),
                     ]
                     .spacing(6),
                 )
-                .padding([12, 14])
+                .padding([10, 12])
                 .width(Length::Fill)
                 .style(panel_style(p.bg_panel, p.border_subtle, 12.0)),
             );
@@ -131,7 +133,7 @@ pub fn view_pane<'a>(
             container(feed)
                 .width(Length::Fill)
                 .align_x(Alignment::Center)
-                .padding([18, 28]),
+                .padding([6, 24]),
         )
         .height(Length::Fill)
         .width(Length::Fill),
@@ -139,7 +141,7 @@ pub fn view_pane<'a>(
     .width(Length::Fill)
     .height(Length::Fill);
 
-    // Floating rounded composer pill (exact reference silhouette!)
+    // Floating rounded composer pill matching reference geometry & tight inline controls
     let draft = if is_secondary {
         &state.secondary_draft
     } else {
@@ -157,14 +159,14 @@ pub fn view_pane<'a>(
     };
 
     let input = text_input("Do something…", draft)
-        .size(14)
-        .padding([10, 8])
+        .size(13.5)
+        .padding([8, 6])
         .style(composer_input_style(p))
         .on_input(on_input)
         .on_submit(on_send.clone());
 
     let plus_btn = button(
-        container(text("+").size(16).color(p.text_secondary))
+        container(icons::plus(14.0, p.text_secondary))
             .width(28)
             .height(28)
             .align_x(Alignment::Center)
@@ -180,24 +182,32 @@ pub fn view_pane<'a>(
     ))
     .on_press(Message::OpenFolderDialog);
 
-    let access_picker = pick_list(
-        AccessMode::ALL,
-        Some(thread.access_mode),
-        Message::SelectAccessMode,
-    )
-    .text_size(12)
-    .padding([4, 8])
-    .style(composer_pick_style(p))
-    .menu_style(composer_menu_style(p));
+    let access_picker = row![
+        icons::shield(13.5, p.text_secondary),
+        pick_list(
+            AccessMode::ALL,
+            Some(thread.access_mode),
+            Message::SelectAccessMode,
+        )
+        .text_size(12)
+        .padding([3, 4])
+        .style(composer_pick_style(p))
+        .menu_style(composer_menu_style(p)),
+    ]
+    .spacing(3)
+    .align_y(Alignment::Center);
 
     let is_plan = thread.access_mode == AccessMode::Plan;
     let plan_btn = button(
         row![
-            text("▤").size(12).color(if is_plan {
-                p.link_lavender
-            } else {
-                p.text_muted
-            }),
+            icons::plan(
+                13.5,
+                if is_plan {
+                    p.link_lavender
+                } else {
+                    p.text_secondary
+                },
+            ),
             text("Plan").size(12).color(if is_plan {
                 p.link_lavender
             } else {
@@ -207,7 +217,7 @@ pub fn view_pane<'a>(
         .spacing(5)
         .align_y(Alignment::Center),
     )
-    .padding([5, 9])
+    .padding([4, 8])
     .style(ghost_btn_style(p, is_plan))
     .on_press(Message::TogglePlanMode);
 
@@ -215,7 +225,7 @@ pub fn view_pane<'a>(
     let current_model = state.current_model_choice(thread);
     let model_picker = pick_list(model_choices, current_model, Message::SelectModel)
         .text_size(12)
-        .padding([4, 8])
+        .padding([3, 4])
         .style(composer_pick_style(p))
         .menu_style(composer_menu_style(p));
 
@@ -225,14 +235,15 @@ pub fn view_pane<'a>(
         Message::SelectReasoningEffort,
     )
     .text_size(12)
-    .padding([4, 6])
+    .padding([3, 4])
     .style(composer_pick_style(p))
     .menu_style(composer_menu_style(p));
 
     let can_send = !draft.trim().is_empty();
+    let send_bg_idle = Color::from_rgb8(82, 52, 162); // signature soft violet send circle
     let send_btn: Element<'a, Message> = if is_running {
         button(
-            container(text("■").size(11).color(p.accent_text))
+            container(text("■").size(10).color(p.accent_text))
                 .width(34)
                 .height(34)
                 .align_x(Alignment::Center)
@@ -244,7 +255,7 @@ pub fn view_pane<'a>(
         .into()
     } else if can_send {
         button(
-            container(text("↑").size(17).color(p.accent_text))
+            container(icons::arrow_up(16.0, p.accent_text))
                 .width(34)
                 .height(34)
                 .align_x(Alignment::Center)
@@ -256,7 +267,7 @@ pub fn view_pane<'a>(
         .into()
     } else {
         button(
-            container(text("↑").size(17).color(p.text_muted))
+            container(icons::arrow_up(16.0, p.accent_text))
                 .width(34)
                 .height(34)
                 .align_x(Alignment::Center)
@@ -265,9 +276,9 @@ pub fn view_pane<'a>(
         .padding(0)
         .style(subtle_pill_style(
             p,
-            p.bg_elevated,
-            p.text_muted,
-            p.border,
+            send_bg_idle,
+            p.accent_text,
+            Color::TRANSPARENT,
             99.0,
         ))
         .on_press(on_send)
@@ -295,33 +306,41 @@ pub fn view_pane<'a>(
             .spacing(8)
             .align_y(Alignment::Center),
         ]
-        .spacing(10),
+        .spacing(8),
     )
-    .padding([12, 14])
-    .max_width(800)
+    .padding([10, 14])
+    .max_width(780)
     .width(Length::Fill)
     .style(panel_style(p.bg_composer, composer_border, 18.0));
 
-    // Tiny branch + folder context strip directly underneath the composer (exact reference!)
-    let branch_text = branch.unwrap_or_else(|| "no-git".to_string());
+    // Ultra-clean branch + folder strip right underneath composer (exact match!)
+    let branch_text = branch.unwrap_or_else(|| "main".to_string());
     let footer_strip = container(
         row![
-            text(format!("⎇ {branch_text}"))
-                .size(11.5)
-                .color(p.text_muted),
-            button(text(format!("▢ {ws_name}")).size(11.5).color(p.text_muted))
-                .padding([2, 6])
-                .style(ghost_btn_style(p, false))
-                .on_press(Message::OpenFolderDialog),
+            row![
+                icons::branch(12.5, p.text_muted),
+                text(branch_text).size(11.5).color(p.text_muted),
+                icons::chev_down(11.0, p.text_muted),
+            ]
+            .spacing(4)
+            .align_y(Alignment::Center),
+            button(
+                row![
+                    icons::folder(12.5, p.text_muted),
+                    text(ws_name).size(11.5).color(p.text_muted),
+                ]
+                .spacing(5)
+                .align_y(Alignment::Center),
+            )
+            .padding([2, 6])
+            .style(ghost_btn_style(p, false))
+            .on_press(Message::OpenFolderDialog),
             Space::new().width(Length::Fill),
-            text("0% idle CPU · native Rust")
-                .size(10.5)
-                .color(p.text_muted),
         ]
         .spacing(12)
         .align_y(Alignment::Center),
     )
-    .max_width(800)
+    .max_width(780)
     .width(Length::Fill);
 
     let bottom_dock = container(
@@ -330,7 +349,7 @@ pub fn view_pane<'a>(
             .align_x(Alignment::Center)
             .width(Length::Fill),
     )
-    .padding([6, 28])
+    .padding([4, 24])
     .width(Length::Fill)
     .align_x(Alignment::Center);
 
@@ -386,10 +405,13 @@ fn welcome_card(p: Palette, ws_name: &str) -> Element<'static, Message> {
 
     container(
         column![
-            Space::new().height(64),
-            text("RiftCode").size(30).color(p.text_primary),
+            Space::new().height(80),
+            text("RiftCode")
+                .size(30)
+                .font(bold_font())
+                .color(p.text_primary),
             text(format!(
-                "Ready inside {ws_name} — pure Rust, zero Electron, built for 4GB+ laptops."
+                "Pure Rust coding agent inside {ws_name} — zero Electron, ~25 MiB RAM."
             ))
             .size(13)
             .color(p.text_muted),
@@ -411,16 +433,16 @@ fn render_message<'a>(
 ) -> Element<'a, Message> {
     match msg.role {
         MessageRole::User => container(
-            container(text(&msg.content).size(13.5).color(p.text_primary))
-                .padding([10, 15])
+            container(text(&msg.content).size(13).color(p.text_primary))
+                .padding([8, 14])
                 .max_width(640)
-                .style(panel_style(p.bg_elevated, p.border, 14.0)),
+                .style(panel_style(p.bg_elevated, p.border, 13.0)),
         )
         .width(Length::Fill)
         .align_x(Alignment::End)
         .into(),
         _ => {
-            let mut body = column![].spacing(10).width(Length::Fill);
+            let mut body = column![].spacing(7).width(Length::Fill);
 
             if let Some(ref reasoning) = msg.reasoning
                 && !reasoning.trim().is_empty()
@@ -437,17 +459,17 @@ fn render_message<'a>(
                         } else {
                             format!("▸ {time_hint}")
                         })
-                        .size(12)
+                        .size(11.5)
                         .color(p.text_muted),
                     )
-                    .padding([2, 4])
+                    .padding([1, 2])
                     .style(ghost_btn_style(p, false))
                     .on_press(Message::ToggleReasoning(msg.id.clone())),
                 );
                 if expanded {
                     body = body.push(
                         container(text(reasoning).size(12).color(p.text_secondary))
-                            .padding([10, 12])
+                            .padding([8, 12])
                             .width(Length::Fill)
                             .style(panel_style(p.bg_panel, p.border_subtle, 10.0)),
                     );
@@ -462,15 +484,15 @@ fn render_message<'a>(
                 body = body.push(render_tool_pill(state, p, tc));
             }
 
-            // Tiny Copy + Diff icon row underneath completed assistant reply (matches reference!)
+            // Crisp vector Copy + Diff icons matching reference action row
             let copy_content = msg.content.clone();
             let action_row = row![
-                button(text("⧉").size(12).color(p.text_muted))
-                    .padding([3, 6])
+                button(icons::copy(13.5, p.text_muted))
+                    .padding([3, 5])
                     .style(ghost_btn_style(p, false))
                     .on_press(Message::CopyText(copy_content)),
-                button(text("⇄").size(12).color(p.text_muted))
-                    .padding([3, 6])
+                button(icons::diff_split(13.5, p.text_muted))
+                    .padding([3, 5])
                     .style(ghost_btn_style(p, false))
                     .on_press(Message::ToggleDiffPane),
             ]
@@ -482,10 +504,10 @@ fn render_message<'a>(
     }
 }
 
-/// Signature grouped "Edited N files" card matching the reference screenshot!
+/// Signature folder-grouped "Edited N files" card showing nested subdirectories and all files cleanly!
 fn render_edited_files_card<'a>(
     p: Palette,
-    root_label: &str,
+    root_label: String,
     changes: &'a [FileChange],
 ) -> Element<'a, Message> {
     let count = changes.len();
@@ -502,88 +524,104 @@ fn render_edited_files_card<'a>(
     };
 
     let header = row![
-        container(text("±").size(14).color(p.text_primary))
-            .width(34)
-            .height(34)
+        container(icons::edit_file(16.0, p.text_primary))
+            .width(32)
+            .height(32)
             .align_x(Alignment::Center)
             .align_y(Alignment::Center)
             .style(panel_style(p.bg_elevated, p.border, 9.0)),
         column![
-            text(title)
-                .size(13.5)
-                .font(bold_font())
-                .color(p.text_primary),
-            text(subtitle).size(11.5).color(p.text_muted),
+            text(title).size(13).font(bold_font()).color(p.text_primary),
+            text(subtitle).size(11).color(p.text_muted),
         ]
-        .spacing(2)
+        .spacing(1)
         .width(Length::Fill),
-        button(text("Undo ↩").size(12).color(p.text_secondary))
-            .padding([6, 10])
-            .style(ghost_btn_style(p, false))
-            .on_press(Message::RevertAllChanges),
+        button(
+            row![
+                text("Undo").size(12).color(p.text_secondary),
+                icons::undo(12.5, p.text_secondary),
+            ]
+            .spacing(5)
+            .align_y(Alignment::Center),
+        )
+        .padding([5, 10])
+        .style(ghost_btn_style(p, false))
+        .on_press(Message::RevertAllChanges),
         button(text("View").size(12).color(p.text_primary))
-            .padding([6, 14])
+            .padding([5, 14])
             .style(subtle_pill_style(
                 p,
                 p.bg_elevated,
                 p.text_primary,
                 p.border,
-                99.0
+                99.0,
             ))
             .on_press(Message::ToggleDiffPane),
     ]
-    .spacing(12)
+    .spacing(10)
     .align_y(Alignment::Center);
+
+    // Group file changes by parent directory (subfolders first, root files at bottom — exact match!)
+    let mut folders: BTreeMap<String, Vec<&FileChange>> = BTreeMap::new();
+    let mut root_files: Vec<&FileChange> = Vec::new();
+    for ch in changes.iter().take(12) {
+        let norm = ch.file_path.replace('\\', "/");
+        if let Some((dir, _name)) = norm.rsplit_once('/') {
+            folders.entry(dir.to_string()).or_default().push(ch);
+        } else {
+            root_files.push(ch);
+        }
+    }
 
     let mut rows_col = column![].spacing(0).width(Length::Fill);
     rows_col = rows_col.push(
         container(
-            text(format!("▢ {root_label}"))
-                .size(11.5)
-                .color(p.text_muted),
+            row![
+                icons::folder(12.5, p.text_muted),
+                text(root_label).size(11).color(p.text_muted),
+            ]
+            .spacing(7)
+            .align_y(Alignment::Center),
         )
-        .padding([9, 14])
+        .padding([7, 14])
         .width(Length::Fill)
         .style(flat_bg(p.bg_panel)),
     );
 
-    for ch in changes.iter().take(12) {
-        let divider = container(Space::new().height(1))
+    for (dir, files) in folders {
+        rows_col = rows_col.push(
+            container(
+                row![
+                    Space::new().width(10),
+                    icons::folder(12.0, p.text_muted),
+                    text(dir).size(11).color(p.text_muted),
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center),
+            )
+            .padding([4, 14])
             .width(Length::Fill)
-            .height(1)
-            .style(flat_bg(p.border_subtle));
-        let file_row = button(
-            row![
-                text(&ch.file_path)
-                    .size(12.5)
-                    .color(if ch.status == ChangeStatus::Reverted {
-                        p.text_muted
-                    } else {
-                        p.text_primary
-                    }),
-                Space::new().width(Length::Fill),
-                text(format!("+{}", ch.stats.additions))
-                    .size(12)
-                    .font(Font::MONOSPACE)
-                    .color(p.success),
-                text(format!("−{}", ch.stats.deletions))
-                    .size(12)
-                    .font(Font::MONOSPACE)
-                    .color(p.danger),
-            ]
-            .spacing(8)
-            .align_y(Alignment::Center),
-        )
-        .width(Length::Fill)
-        .padding([10, 14])
-        .style(ghost_btn_style(p, false))
-        .on_press(Message::SelectFileChange(ch.id.clone()));
-        rows_col = rows_col.push(divider).push(file_row);
+            .style(flat_bg(p.bg_panel)),
+        );
+        for ch in files {
+            let fname = ch
+                .file_path
+                .replace('\\', "/")
+                .rsplit('/')
+                .next()
+                .unwrap_or(&ch.file_path)
+                .to_string();
+            rows_col = rows_col.push(file_change_row(p, ch, fname, 24.0));
+        }
+    }
+
+    for ch in root_files {
+        rows_col = rows_col.push(file_change_row(p, ch, ch.file_path.clone(), 0.0));
     }
 
     container(
         column![
-            container(header).padding([12, 14]).width(Length::Fill),
+            container(header).padding([10, 14]).width(Length::Fill),
             container(Space::new().height(1))
                 .width(Length::Fill)
                 .height(1)
@@ -596,6 +634,47 @@ fn render_edited_files_card<'a>(
     .clip(true)
     .style(panel_style(p.bg_panel, p.border, 14.0))
     .into()
+}
+
+fn file_change_row<'a>(
+    p: Palette,
+    ch: &'a FileChange,
+    display_name: String,
+    indent: f32,
+) -> Element<'a, Message> {
+    let divider = container(Space::new().height(1))
+        .width(Length::Fill)
+        .height(1)
+        .style(flat_bg(p.border_subtle));
+    let btn = button(
+        row![
+            Space::new().width(indent),
+            text(display_name)
+                .size(12)
+                .color(if ch.status == ChangeStatus::Reverted {
+                    p.text_muted
+                } else {
+                    p.text_primary
+                }),
+            Space::new().width(Length::Fill),
+            text(format!("+{}", ch.stats.additions))
+                .size(11.5)
+                .font(Font::MONOSPACE)
+                .color(p.success),
+            text(format!("−{}", ch.stats.deletions))
+                .size(11.5)
+                .font(Font::MONOSPACE)
+                .color(p.danger),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center),
+    )
+    .width(Length::Fill)
+    .padding([6, 14])
+    .style(ghost_btn_style(p, false))
+    .on_press(Message::SelectFileChange(ch.id.clone()));
+
+    column![divider, btn].spacing(0).width(Length::Fill).into()
 }
 
 fn render_tool_pill<'a>(
@@ -748,7 +827,7 @@ fn render_approval_bar<'a>(
                 p.success_soft,
                 p.success,
                 p.success,
-                99.0
+                99.0,
             ))
             .on_press(Message::RespondApproval {
                 thread_id: thread_id.to_string(),

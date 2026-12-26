@@ -1,4 +1,5 @@
 mod anim;
+mod icons;
 mod markdown;
 mod state;
 mod theme;

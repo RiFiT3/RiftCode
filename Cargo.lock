@@ -3573,7 +3573,7 @@ dependencies = [
 
 [[package]]
 name = "riftcode-agent"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "chrono",
@@ -3590,7 +3590,7 @@ dependencies = [
 
 [[package]]
 name = "riftcode-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "iced",
@@ -3606,7 +3606,7 @@ dependencies = [
 
 [[package]]
 name = "riftcode-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "directories",

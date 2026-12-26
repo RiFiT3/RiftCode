@@ -47,6 +47,9 @@ impl Store {
             PRAGMA journal_mode = WAL;
             PRAGMA foreign_keys = ON;
             PRAGMA synchronous = NORMAL;
+            PRAGMA cache_size = -512;
+            PRAGMA mmap_size = 0;
+            PRAGMA temp_store = MEMORY;
 
             CREATE TABLE IF NOT EXISTS projects (
                 id TEXT PRIMARY KEY,

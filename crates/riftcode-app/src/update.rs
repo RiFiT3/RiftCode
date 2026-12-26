@@ -18,7 +18,14 @@ pub fn update(state: &mut AppState, message: Message) -> Task<Message> {
         }
         Message::CopyText(txt) => {
             state.status_banner = Some("Copied to clipboard.".to_string());
-            iced::clipboard::write(txt)
+            let copy_task = iced::clipboard::write(txt);
+            let clear_task = Task::perform(
+                async {
+                    tokio::time::sleep(std::time::Duration::from_millis(2200)).await;
+                },
+                |()| Message::DismissBanner,
+            );
+            Task::batch([copy_task, clear_task])
         }
         Message::ToggleSidebar => {
             state.config.sidebar_visible = !state.config.sidebar_visible;

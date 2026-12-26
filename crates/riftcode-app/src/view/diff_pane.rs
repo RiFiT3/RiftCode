@@ -14,6 +14,10 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
     let header = row![
         text("Changes").size(13.5).color(p.text_primary),
         Space::new().width(Length::Fill),
+        button(text("+ Worktree").size(10.5).color(p.link_lavender))
+            .padding([4, 7])
+            .style(ghost_btn_style(p, false))
+            .on_press(Message::NewWorktreeThread),
         button(text("Refresh git").size(11).color(p.text_secondary))
             .padding([4, 8])
             .style(ghost_btn_style(p, false))
@@ -23,7 +27,7 @@ pub fn view(state: &AppState, p: Palette) -> Element<'_, Message> {
             .style(ghost_btn_style(p, false))
             .on_press(Message::ToggleDiffPane),
     ]
-    .spacing(6)
+    .spacing(5)
     .align_y(Alignment::Center);
 
     let changes = state
