@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=RiftCode
+Comment=Fast, pure-Rust native AI coding agent desktop workbench (no Electron)
+Exec=riftcode
+Icon=riftcode
+Terminal=false
+Type=Application
+Categories=Development;IDE;
+Keywords=ai;code;agent;rust;editor;diff;git;

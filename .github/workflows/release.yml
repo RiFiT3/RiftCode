@@ -1,0 +1,145 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            artifact: riftcode-linux-x86_64
+            archive: tar.gz
+            extra_flags: ""
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            artifact: riftcode-linux-aarch64
+            archive: tar.gz
+            extra_flags: ""
+          - os: macos-14
+            target: aarch64-apple-darwin
+            artifact: riftcode-macos-arm64
+            archive: tar.gz
+            extra_flags: ""
+          - os: macos-14
+            target: x86_64-apple-darwin
+            artifact: riftcode-macos-x86_64
+            archive: tar.gz
+            extra_flags: ""
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: riftcode-windows-x86_64
+            archive: zip
+            extra_flags: ""
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            artifact: riftcode-windows-aarch64
+            archive: zip
+            extra_flags: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-xkb-dev \
+            libxcursor-dev libxrandr-dev libxi-dev \
+            libfontconfig1-dev pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release --locked --bin riftcode --target ${{ matrix.target }} ${{ matrix.extra_flags }}
+
+      - name: Package Unix archive
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist/${{ matrix.artifact }}
+          cp target/${{ matrix.target }}/release/riftcode dist/${{ matrix.artifact }}/riftcode
+          cp LICENSE README.md dist/${{ matrix.artifact }}/
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            APP="dist/${{ matrix.artifact }}/RiftCode.app"
+            mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+            cp target/${{ matrix.target }}/release/riftcode "$APP/Contents/MacOS/riftcode"
+            cp packaging/macos/Info.plist "$APP/Contents/Info.plist"
+          fi
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            cp packaging/linux/riftcode.desktop dist/${{ matrix.artifact }}/
+          fi
+          tar -C dist -czf "dist/${{ matrix.artifact }}.tar.gz" "${{ matrix.artifact }}"
+          rm -rf "dist/${{ matrix.artifact }}"
+
+      - name: Package Windows archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist/${{ matrix.artifact }}" | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/riftcode.exe" "dist/${{ matrix.artifact }}/riftcode.exe"
+          Copy-Item "LICENSE", "README.md" "dist/${{ matrix.artifact }}/"
+          Compress-Archive -Path "dist/${{ matrix.artifact }}" -DestinationPath "dist/${{ matrix.artifact }}.zip" -Force
+          Remove-Item -Recurse -Force "dist/${{ matrix.artifact }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-assets
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "RiftCode $TAG" \
+              --generate-notes
+          fi

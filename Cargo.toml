@@ -1,0 +1,61 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/riftcode-core",
+    "crates/riftcode-agent",
+    "crates/riftcode-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["RiFiT3", "RiftCode Contributors"]
+repository = "https://github.com/RiFiT3/RiftCode"
+
+[workspace.dependencies]
+# Async runtime & utilities
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "net", "process", "signal"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+directories = "6"
+regex = "1"
+walkdir = "2"
+bytes = "1"
+similar = "2"
+ignore = "0.4"
+
+# Persistence (embedded SQLite in WAL mode)
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+# Networking (pure-Rust TLS via rustls)
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+
+# OS keyring for API keys (never stored plaintext in SQLite)
+keyring = { version = "3", features = ["apple-native", "windows-native", "async-secret-service", "tokio", "crypto-rust"] }
+
+# Native Rust GUI (zero Electron, zero WebView, zero Node.js)
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "tokio", "svg", "crisp", "x11", "wayland", "linux-theme-detection", "web-colors", "advanced"] }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
+
+# Dev/testing
+tempfile = "3"
+
+# Internal crates
+riftcode-core = { path = "crates/riftcode-core" }
+riftcode-agent = { path = "crates/riftcode-agent" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.dev.package."*"]
+opt-level = 2

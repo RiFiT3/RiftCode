@@ -1,0 +1,31 @@
+[package]
+name = "riftcode-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Cross-platform native Rust desktop GUI and CLI for RiftCode (zero Electron, zero WebView, zero Node.js)."
+
+[[bin]]
+name = "riftcode"
+path = "src/main.rs"
+
+[features]
+default = []
+gpu = ["iced/wgpu"]
+
+[dependencies]
+chrono.workspace = true
+iced.workspace = true
+rfd.workspace = true
+riftcode-agent.workspace = true
+riftcode-core.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+# Reserved for future Windows icon/manifest embedding
